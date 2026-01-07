@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Spam Soundboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  body {
+    background: black;
+    color: #00ff00;
+    font-family: monospace;
+    text-align: center;
+    padding-top: 40px;
+  }
+  button {
+    font-size: 16px;
+    padding: 10px 20px;
+    margin: 10px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<h2>Spam Soundboard 🎹</h2>
+<p>Hold any key to spam random sounds</p>
+<button onclick="loadSounds()">Load Sounds</button>
+<p id="status">Waiting...</p>
+
+<script>
+let sounds = [];
+let lastIndex = -1;
+let spamInterval = null;
+let spamDelay = 80; // ms between sounds
+
+async function loadSounds() {
+  const searchURL = "https://www.myinstants.com/en/search/?name=boom";
+  const proxy = "https://api.allorigins.win/raw?url=";
+
+  document.getElementById("status").textContent = "Loading sounds...";
+
+  try {
+    const res = await fetch(proxy + encodeURIComponent(searchURL));
+    const html = await res.text();
+
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    sounds = [];
+
+    doc.querySelectorAll(".small-button").forEach(btn => {
+      const onclick = btn.getAttribute("onclick");
+      if (!onclick) return;
+
+      const match = onclick.match(/play\('(.*?)'\)/);
+      if (match) {
+        sounds.push("https://www.myinstants.com" + match[1]);
+      }
+    });
+
+    document.getElementById("status").textContent =
+      `Loaded ${sounds.length} sounds. Hold a key!`;
+
+  } catch {
+    document.getElementById("status").textContent =
+      "Failed to load sounds (CORS proxy issue).";
+  }
+}
+
+function playRandomSound() {
+  if (sounds.length === 0) return;
+
+  let index;
+  do {
+    index = Math.floor(Math.random() * sounds.length);
+  } while (index === lastIndex && sounds.length > 1);
+
+  lastIndex = index;
+
+  const audio = new Audio(
+    sounds[index] + "?t=" + Date.now()
+  );
+  audio.play();
+}
+
+document.addEventListener("keydown", () => {
+  if (spamInterval || sounds.length === 0) return;
+
+  playRandomSound();
+  spamInterval = setInterval(playRandomSound, spamDelay);
+});
+
+document.addEventListener("keyup", () => {
+  clearInterval(spamInterval);
+  spamInterval = null;
+});
+</script>
+
+</body>
+</html>
